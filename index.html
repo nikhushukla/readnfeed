@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Read & Feed - Cozy Library & Cafe Jamnagar</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brandRed: {
+                            50: '#fff1f2',
+                            100: '#ffe4e6',
+                            500: '#e11d48',
+                            600: '#db2777',
+                            700: '#be123c',
+                            800: '#9f1239',
+                        },
+                        brandBlue: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#1e3a8a',
+                            950: '#0f172a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <script>
+        // Bulletproof registration using the official 'alpine:init' hook
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('libraryApp', () => ({
+                mobileMenuOpen: false,
+                activeSlide: 0,
+                searchQuery: '',
+                selectedCategory: 'All',
+                sortBy: 'title',
+                showSuccessModal: false,
+                reservedBookTitle: '',
+                reservedBookShelf: '',
+                categories: [
+                    'Story Book', 
+                    'Comic book', 
+                    'Novel', 
+                    'Horror Story book', 
+                    'Flash Card Book', 
+                    'Daily News Paper'
+                ],
+                books: [
+                    { id: 1, title: 'The Enchanted Lake Whispers', author: 'Aravind Shastri', category: 'Story Book', available: true, shelf: 'A-12', synopsis: 'A beautiful local compilation of magical folk tales set in classical Gujarat.' },
+                    { id: 2, title: 'Lakhota Chronicles: Retro Comic Volume I', author: 'Nisha Pathak', category: 'Comic book', available: true, shelf: 'C-04', synopsis: 'Stunning hand-drawn action sequences exploring adventures of lakeside superheroes.' },
+                    { id: 3, title: 'Beyond the Blue Horizons', author: 'Vikram Seth', category: 'Novel', available: true, shelf: 'N-09', synopsis: 'An award-winning story of identity and warm emotional trials in the modern world.' },
+                    { id: 4, title: 'Midnight Shadows of Jamnagar Palace', author: 'R. K. Narayan', category: 'Horror Story book', available: true, shelf: 'H-18', synopsis: 'Chilling ghost encounters based on authentic centuries-old Saurashtra urban folklore.' },
+                    { id: 5, title: 'Visual Gujrati Alphabets & Words', author: 'Ketan Mehta', category: 'Flash Card Book', available: true, shelf: 'F-02', synopsis: 'Highly engaging illustrated memory cards designed for children and fast language learners.' },
+                    { id: 6, title: 'The Times of India (Saurashtra Edition)', author: 'Editorial Board', category: 'Daily News Paper', available: true, shelf: 'P-01', synopsis: 'Freshly printed daily news covering sports, business, local updates, and international analysis.' },
+                    { id: 7, title: 'The Haunted Lakeside Cabin', author: 'Stephen King', category: 'Horror Story book', available: false, shelf: 'H-14', synopsis: 'Classic thriller tracking a secluded researcher who unlocks terrifying ancient curses.' },
+                    { id: 8, title: 'An Unsuitable Boy', author: 'Karan Johar', category: 'Novel', available: true, shelf: 'N-15', synopsis: 'An engaging, dramatic tale navigating love, betrayal, and redemption.' },
+                    { id: 9, title: 'Spiderman: Saurashtra Adventures', author: 'Marvel India Writers', category: 'Comic book', available: true, shelf: 'C-08', synopsis: 'Spectacular web-slinging action featuring custom Indian metropolitan artwork.' },
+                    { id: 10, title: 'Kids Short Bedtime Tales', author: 'Sudha Murty', category: 'Story Book', available: true, shelf: 'A-02', synopsis: 'Warm moral fables ideal for nurturing values and positive minds in young children.' },
+                    { id: 11, title: 'Advanced Science Memory Cards', author: 'Homi Bhabha Labs', category: 'Flash Card Book', available: false, shelf: 'F-07', synopsis: 'Quick reference learning flashcards covering basic chemical elements and physical formulas.' },
+                    { id: 12, title: 'The Gujarat Samachar Daily', author: 'Editorial Board', category: 'Daily News Paper', available: true, shelf: 'P-02', synopsis: 'Leading vernacular morning news daily keeping readers updated on state politics and trade.' }
+                ],
+                init() {
+                    setInterval(() => {
+                        this.nextSlide();
+                    }, 6500);
+                },
+                nextSlide() {
+                    this.activeSlide = (this.activeSlide + 1) % 3;
+                },
+                prevSlide() {
+                    this.activeSlide = (this.activeSlide - 1 + 3) % 3;
+                },
+                resetFilters() {
+                    this.searchQuery = '';
+                    this.selectedCategory = 'All';
+                },
+                selectAndScrollCategory(cat) {
+                    this.selectedCategory = cat;
+                    const el = document.getElementById('catalog');
+                    if (el) {
+                        el.scrollIntoView({ behavior: 'smooth' });
+                    }
+                },
+                getCategoryStyles(cat) {
+                    switch (cat) {
+                        case 'Story Book':
+                            return 'bg-amber-50 text-amber-700 border border-amber-200';
+                        case 'Comic book':
+                            return 'bg-pink-50 text-pink-700 border border-pink-200';
+                        case 'Novel':
+                            return 'bg-blue-50 text-blue-700 border border-blue-200';
+                        case 'Horror Story book':
+                            return 'bg-red-50 text-brandRed-700 border border-red-200';
+                        case 'Flash Card Book':
+                            return 'bg-purple-50 text-purple-700 border border-purple-200';
+                        case 'Daily News Paper':
+                            return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+                        default:
+                            return 'bg-slate-100 text-slate-700';
+                    }
+                },
+                reserveBook(book) {
+                    if (!book.available) return;
+                    this.reservedBookTitle = book.title;
+                    this.reservedBookShelf = book.shelf;
+                    book.available = false; // Optimistic update
+                    this.showSuccessModal = true;
+                },
+                get filteredBooks() {
+                    let results = this.books;
+
+                    // Filter by Text Input
+                    if (this.searchQuery.trim() !== '') {
+                        const q = this.searchQuery.toLowerCase();
+                        results = results.filter(book => 
+                            book.title.toLowerCase().includes(q) || 
+                            book.author.toLowerCase().includes(q) ||
+                            book.category.toLowerCase().includes(q)
+                        );
+                    }
+
+                    // Filter by Category Button
+                    if (this.selectedCategory !== 'All') {
+                        results = results.filter(book => book.category === this.selectedCategory);
+                    }
+
+                    // Sort Results
+                    if (this.sortBy === 'title') {
+                        results.sort((a, b) => a.title.localeCompare(b.title));
+                    } else if (this.sortBy === 'titleDesc') {
+                        results.sort((a, b) => b.title.localeCompare(a.title));
+                    } else if (this.sortBy === 'author') {
+                        results.sort((a, b) => a.author.localeCompare(b.author));
+                    }
+
+                    return results;
+                }
+            }));
+        });
+    </script>
+    
+    <!-- Alpine.js CDN deferred -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        h1, h2, h3, .font-serif {
+            font-family: 'Playfair Display', serif;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen" x-data="libraryApp">
+
+    <!-- TOP HEADER / PROMOTION -->
+    <div class="bg-brandRed-700 text-white text-xs md:text-sm py-2 px-4 text-center font-medium tracking-wide">
+        ✨ Visit us opposite Lakhota Lake, Jamnagar for a cozy reading retreat & warm gourmet coffee!
+    </div>
+
+    <!-- MAIN NAVIGATION -->
+    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-sm transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            
+            <!-- Brand Logo with Redesigned Book & Coffee Mug Icon -->
+            <a href="#" class="flex items-center gap-3 group">
+                <div class="w-12 h-12 rounded-xl bg-brandRed-700 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-all duration-300 border border-brandRed-500 relative p-1.5">
+                    <!-- Redesigned Logo: Book in background, Cafe mug on top -->
+                    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+                        <!-- Book in Background (Red & Pink book sheets) -->
+                        <path d="M6 46C18 41 32 46 32 46C32 46 46 41 58 46V14C46 9 32 14 32 14C32 14 18 9 6 14V46Z" fill="#be123c" stroke="#ffe4e6" stroke-width="3" stroke-linejoin="round"/>
+                        <path d="M32 14V46" stroke="#ffe4e6" stroke-width="2"/>
+                        <!-- Cafe Mug layered on top -->
+                        <rect x="23" y="24" width="18" height="15" rx="4" fill="#ffffff" stroke="#1d4ed8" stroke-width="2"/>
+                        <!-- Mug Handle -->
+                        <path d="M41 27H44C46 27 47 28 47 30V33C47 35 46 36 44 36H41" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round"/>
+                        <!-- Steam Waves -->
+                        <path d="M27 19C27 17 29 17 29 15" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/>
+                        <path d="M32 18C32 16 34 16 34 14" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/>
+                        <path d="M37 19C37 17 39 17 39 15" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div>
+                    <span class="text-xl md:text-2xl font-black tracking-tight text-brandBlue-900 block leading-tight">Read &amp; <span class="text-brandRed-700">Feed</span></span>
+                    <span class="text-xs text-slate-500 font-semibold tracking-widest uppercase block -mt-1">Library &amp; Cafe</span>
+                </div>
+            </a>
+
+            <!-- Desktop Nav Menu -->
+            <nav class="hidden md:flex items-center gap-8 font-semibold text-slate-600">
+                <a href="#home" class="hover:text-brandRed-700 transition">Home</a>
+                <a href="#about" class="hover:text-brandRed-700 transition">About</a>
+                <a href="#catalog" class="hover:text-brandRed-700 transition">Search Books</a>
+                <a href="#cafe" class="hover:text-brandRed-700 transition">The Feed Menu</a>
+                <a href="#location" class="hover:text-brandRed-700 transition">Find Us</a>
+            </nav>
+
+            <!-- Quick Action Button -->
+            <div class="hidden lg:flex items-center gap-4">
+                <a href="#catalog" class="bg-brandBlue-900 hover:bg-brandBlue-950 text-white px-5 py-2.5 rounded-xl font-bold transition shadow-sm hover:shadow-md flex items-center gap-2">
+                    <svg class="w-4 h-4 text-brandRed-100" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    Explore Library
+                </a>
+            </div>
+
+            <!-- Mobile Menu Toggle Button -->
+            <button @click="mobileMenuOpen = !mobileMenuOpen" class="md:hidden p-2 rounded-lg hover:bg-slate-100 text-slate-700 focus:outline-none focus:ring-2 focus:ring-brandRed-500" aria-label="Toggle Navigation Menu">
+                <svg x-show="!mobileMenuOpen" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                <svg x-show="mobileMenuOpen" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="display: none;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+
+        <!-- Mobile Navigation Drawer -->
+        <div x-show="mobileMenuOpen" 
+             x-transition:enter="transition ease-out duration-200" 
+             x-transition:enter-start="opacity-0 -translate-y-4" 
+             x-transition:enter-end="opacity-100 translate-y-0"
+             x-transition:leave="transition ease-in duration-150" 
+             x-transition:leave-start="opacity-100 translate-y-0" 
+             x-transition:leave-end="opacity-0 -translate-y-4"
+             class="md:hidden border-t border-slate-100 bg-white/95 backdrop-blur-md shadow-inner absolute top-full left-0 w-full z-40 py-4 px-6 flex flex-col gap-4 font-bold"
+             style="display: none;">
+            <a href="#home" @click="mobileMenuOpen = false" class="text-slate-800 hover:text-brandRed-700 py-2 border-b border-slate-100">Home</a>
+            <a href="#about" @click="mobileMenuOpen = false" class="text-slate-800 hover:text-brandRed-700 py-2 border-b border-slate-100">About</a>
+            <a href="#catalog" @click="mobileMenuOpen = false" class="text-slate-800 hover:text-brandRed-700 py-2 border-b border-slate-100">Search Books</a>
+            <a href="#cafe" @click="mobileMenuOpen = false" class="text-slate-800 hover:text-brandRed-700 py-2 border-b border-slate-100">The Feed Menu</a>
+            <a href="#location" @click="mobileMenuOpen = false" class="text-slate-800 hover:text-brandRed-700 py-2 border-b border-slate-100">Find Us</a>
+            <a href="#catalog" @click="mobileMenuOpen = false" class="bg-brandRed-700 hover:bg-brandRed-800 text-white text-center py-3 rounded-xl transition shadow">Find a Book Now</a>
+        </div>
+    </header>
+
+    <main class="flex-grow">
+        <!-- HERO SLIDER SECTION -->
+        <section id="home" class="relative bg-gradient-to-b from-brandBlue-900 to-slate-950 text-white overflow-hidden py-12 md:py-20 lg:py-24">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center relative z-10">
+                <!-- Left Hand Details & Branding -->
+                <div class="lg:col-span-5 text-center lg:text-left space-y-6">
+                    <div class="inline-flex items-center gap-2 bg-brandRed-800/80 border border-brandRed-600/40 px-3.5 py-1.5 rounded-full text-brandRed-100 text-xs font-bold uppercase tracking-wider">
+                        📚 Premium Lakeside Sanctum
+                    </div>
+                    <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-none text-white">
+                        Read Your Mind,<br>
+                        <span class="text-brandRed-500 font-serif italic font-normal">Savor</span> the Silence.
+                    </h1>
+                    <p class="text-slate-300 text-base sm:text-lg max-w-xl mx-auto lg:mx-0">
+                        Welcome to Jamnagar's ultimate cozy sanctuary. Directly overlooking Lakhota Lake, Read &amp; Feed blends a curated multi-genre library with an exquisite, artisan cafe.
+                    </p>
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
+                        <a href="#catalog" class="bg-brandRed-700 hover:bg-brandRed-800 text-white font-bold px-8 py-4 rounded-xl shadow-lg transition transform hover:-translate-y-0.5 text-center">
+                            Search Our Catalog
+                        </a>
+                        <a href="#location" class="bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold px-8 py-4 rounded-xl transition text-center flex items-center justify-center gap-2">
+                            <svg class="w-5 h-5 text-brandRed-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"></path></svg>
+                            View on Map
+                        </a>
+                    </div>
+                    <!-- Rapid stats grid -->
+                    <div class="grid grid-cols-3 gap-4 pt-6 border-t border-slate-800">
+                        <div class="text-center lg:text-left">
+                            <span class="block text-2xl lg:text-3xl font-extrabold text-brandRed-500">10k+</span>
+                            <span class="block text-xs uppercase tracking-wider text-slate-400 font-medium">Curated Books</span>
+                        </div>
+                        <div class="text-center lg:text-left">
+                            <span class="block text-2xl lg:text-3xl font-extrabold text-blue-400">15+</span>
+                            <span class="block text-xs uppercase tracking-wider text-slate-400 font-medium">Coffee Blends</span>
+                        </div>
+                        <div class="text-center lg:text-left">
+                            <span class="block text-2xl lg:text-3xl font-extrabold text-brandRed-500">4.9★</span>
+                            <span class="block text-xs uppercase tracking-wider text-slate-400 font-medium">Google Rating</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Hand High-Impact Interactive Slider with Library & Cafe Images -->
+                <div class="lg:col-span-7 flex flex-col justify-center">
+                    <div class="relative w-full aspect-[4/3] rounded-3xl overflow-hidden shadow-2xl border-4 border-slate-800 bg-slate-900 group">
+                        
+                        <!-- Track Container for slides -->
+                        <div class="relative w-full h-full">
+                            <!-- Slide 1: Cozy Interior of Library -->
+                            <div x-show="activeSlide === 0" 
+                                 x-transition:enter="transition ease-out duration-700 transform"
+                                 x-transition:enter-start="opacity-0 translate-x-12"
+                                 x-transition:enter-end="opacity-100 translate-x-0"
+                                 class="absolute inset-0 w-full h-full flex flex-col justify-between p-6 sm:p-10 bg-gradient-to-t from-black/90 via-black/50 to-black/20">
+                                
+                                <!-- Atmospheric Library Interior Image -->
+                                <img src="https://images.unsplash.com/photo-1481627834876-b7833e8f5570?auto=format&fit=crop&w=1200&q=80" 
+                                     alt="Cozy Library Interior Bookshelves" 
+                                     class="absolute inset-0 w-full h-full object-cover z-0 opacity-50 select-none pointer-events-none" 
+                                     onerror="this.onerror=null; this.src='https://placehold.co/1200x900/1e1b4b/ffffff?text=Cozy+Library+Sanctum';"/>
+
+                                <div class="relative z-10 self-start bg-rose-600 text-white font-bold text-xs uppercase px-3 py-1 rounded-md tracking-wider">
+                                    Cozy Sanctuary
+                                </div>
+                                <div class="relative z-10 text-left mt-auto">
+                                    <h3 class="text-2xl sm:text-3xl font-black text-white">Warm Fireplace &amp; Plush Lounges</h3>
+                                    <p class="text-slate-200 text-sm sm:text-base mt-2 max-w-lg">
+                                        Soft custom lighting, handpicked wooden bookshelves, and deeply cushioned reading armchairs tailored for book lovers.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Slide 2: Students Reading -->
+                            <div x-show="activeSlide === 1" 
+                                 x-transition:enter="transition ease-out duration-700 transform"
+                                 x-transition:enter-start="opacity-0 translate-x-12"
+                                 x-transition:enter-end="opacity-100 translate-x-0"
+                                 class="absolute inset-0 w-full h-full flex flex-col justify-between p-6 sm:p-10 bg-gradient-to-t from-black/90 via-black/50 to-black/20"
+                                 style="display: none;">
+                                
+                                <!-- Students Reading Image -->
+                                <img src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1200&q=80" 
+                                     alt="Students reading and working in library" 
+                                     class="absolute inset-0 w-full h-full object-cover z-0 opacity-50 select-none pointer-events-none" 
+                                     onerror="this.onerror=null; this.src='https://placehold.co/1200x900/0f172a/ffffff?text=Quiet+Study+Zones';"/>
+
+                                <div class="relative z-10 self-start bg-blue-600 text-white font-bold text-xs uppercase px-3 py-1 rounded-md tracking-wider">
+                                    Inspiring Studies
+                                </div>
+                                <div class="relative z-10 text-left mt-auto">
+                                    <h3 class="text-2xl sm:text-3xl font-black text-white">Quiet Zones for Immersive Study</h3>
+                                    <p class="text-slate-200 text-sm sm:text-base mt-2 max-w-lg">
+                                        Generous work desks equipped with individual study lamps, fast power sockets, and quiet rules for students and research scholars.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Slide 3: Lakeside Cafe & Book Reading -->
+                            <div x-show="activeSlide === 2" 
+                                 x-transition:enter="transition ease-out duration-700 transform"
+                                 x-transition:enter-start="opacity-0 translate-x-12"
+                                 x-transition:enter-end="opacity-100 translate-x-0"
+                                 class="absolute inset-0 w-full h-full flex flex-col justify-between p-6 sm:p-10 bg-gradient-to-t from-black/90 via-black/50 to-black/20"
+                                 style="display: none;">
+                                
+                                <!-- Artisan Coffee & Book Reading Image -->
+                                <img src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1200&q=80" 
+                                     alt="Hot artisan coffee next to open library books" 
+                                     class="absolute inset-0 w-full h-full object-cover z-0 opacity-50 select-none pointer-events-none" 
+                                     onerror="this.onerror=null; this.src='https://placehold.co/1200x900/075985/ffffff?text=Lakeside+Bites+and+Reads';"/>
+
+                                <div class="relative z-10 self-start bg-teal-600 text-white font-bold text-xs uppercase px-3 py-1 rounded-md tracking-wider">
+                                    Lakeside Serenity
+                                </div>
+                                <div class="relative z-10 text-left mt-auto">
+                                    <h3 class="text-2xl sm:text-3xl font-black text-white">Scenic Lakhota Lake Vista</h3>
+                                    <p class="text-slate-200 text-sm sm:text-base mt-2 max-w-lg">
+                                        Uninterrupted, gorgeous panoramic views of Jamnagar's historic Lakhota Lake Palace while you delve into your favorite novel and sip hand-brewed coffee.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Left & Right Arrow Buttons -->
+                        <button @click="prevSlide" class="absolute left-4 top-1/2 -translate-y-1/2 z-20 w-11 h-11 bg-white/25 hover:bg-white/40 active:scale-95 rounded-full flex items-center justify-center text-white border border-white/20 transition-all backdrop-blur-sm" aria-label="Previous Slide">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"></path></svg>
+                        </button>
+                        <button @click="nextSlide" class="absolute right-4 top-1/2 -translate-y-1/2 z-20 w-11 h-11 bg-white/25 hover:bg-white/40 active:scale-95 rounded-full flex items-center justify-center text-white border border-white/20 transition-all backdrop-blur-sm" aria-label="Next Slide">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path></svg>
+                        </button>
+
+                        <!-- Bottom Slide Dots Indicators -->
+                        <div class="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex gap-2.5">
+                            <button @click="activeSlide = 0" :class="activeSlide === 0 ? 'bg-brandRed-500 w-8' : 'bg-white/50 w-2.5'" class="h-2.5 rounded-full transition-all duration-300" aria-label="Go to Slide 1"></button>
+                            <button @click="activeSlide = 1" :class="activeSlide === 1 ? 'bg-brandRed-500 w-8' : 'bg-white/50 w-2.5'" class="h-2.5 rounded-full transition-all duration-300" aria-label="Go to Slide 2"></button>
+                            <button @click="activeSlide = 2" :class="activeSlide === 2 ? 'bg-brandRed-500 w-8' : 'bg-white/50 w-2.5'" class="h-2.5 rounded-full transition-all duration-300" aria-label="Go to Slide 3"></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Diagonal Wave Decorator to separate sections -->
+            <div class="absolute bottom-0 left-0 right-0 h-16 bg-slate-50 transform translate-y-12 skew-y-1 z-0"></div>
+        </section>
+
+        <!-- WELCOME & COZY CONCEPT ABOUT SECTION -->
+        <section id="about" class="py-16 md:py-24 bg-slate-50 relative overflow-hidden">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                
+                <!-- Section Head -->
+                <div class="text-center max-w-3xl mx-auto mb-16">
+                    <span class="text-xs font-bold uppercase tracking-widest text-brandRed-700 bg-brandRed-50 px-4 py-2 rounded-full">
+                        Welcome to Jamnagar's Finest
+                    </span>
+                    <h2 class="text-3xl md:text-5xl font-extrabold text-brandBlue-900 mt-4 leading-tight">
+                        Read &amp; Feed Story
+                    </h2>
+                    <p class="text-slate-600 mt-4 text-base md:text-lg">
+                        We believed that absolute peace is best accompanied by excellent literature and gourmet comfort food. Thus, "Read &amp; Feed" was born – a cozy sanctuary for active readers, serious students, and casual lake strollers.
+                    </p>
+                </div>
+
+                <!-- Three pillars of comfort grid -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <!-- Pillar 1 -->
+                    <div class="bg-white rounded-2xl p-8 shadow-sm hover:shadow-xl transition-all duration-300 border border-slate-100/80 group">
+                        <div class="w-14 h-14 rounded-2xl bg-brandRed-50 text-brandRed-700 flex items-center justify-center mb-6 group-hover:scale-110 transition-all">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                        </div>
+                        <h3 class="text-xl font-bold text-brandBlue-900 mb-3">Expansive Multi-Genre Catalog</h3>
+                        <p class="text-slate-600 text-sm leading-relaxed">
+                            Discover rare first-edition novels, daily local &amp; national newspapers, visual flash card books, fast-paced manga, light comics, and immersive horror literature.
+                        </p>
+                    </div>
+
+                    <!-- Pillar 2 -->
+                    <div class="bg-white rounded-2xl p-8 shadow-sm hover:shadow-xl transition-all duration-300 border border-slate-100/80 group">
+                        <div class="w-14 h-14 rounded-2xl bg-brandBlue-50 text-brandBlue-700 flex items-center justify-center mb-6 group-hover:scale-110 transition-all">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
+                        </div>
+                        <h3 class="text-xl font-bold text-brandBlue-900 mb-3">Cozy Workspace &amp; Fast Wi-Fi</h3>
+                        <p class="text-slate-600 text-sm leading-relaxed">
+                            Designed specifically for creative freelancers, exam aspirants, and book discussion clubs. Deep cushions, stable high-speed fiber internet, and quiet rules.
+                        </p>
+                    </div>
+
+                    <!-- Pillar 3 -->
+                    <div class="bg-white rounded-2xl p-8 shadow-sm hover:shadow-xl transition-all duration-300 border border-slate-100/80 group">
+                        <div class="w-14 h-14 rounded-2xl bg-brandRed-50 text-brandRed-700 flex items-center justify-center mb-6 group-hover:scale-110 transition-all">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
+                        </div>
+                        <h3 class="text-xl font-bold text-brandBlue-900 mb-3">Freshly Prepared Warm Feeds</h3>
+                        <p class="text-slate-600 text-sm leading-relaxed">
+                            No library session is complete without comfort food. Experience our full artisan cafe menu offering hand-pulled espresso, warm cookies, and organic herbal teas.
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- BOOK CATALOG WITH LIVE SEARCH & FILTER -->
+        <section id="catalog" class="py-16 bg-white">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                
+                <!-- Section Header -->
+                <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+                    <div class="max-w-xl">
+                        <span class="text-xs font-bold uppercase tracking-wider text-brandRed-700 block mb-2">
+                            Explore Catalog
+                        </span>
+                        <h2 class="text-3xl md:text-4xl font-extrabold text-brandBlue-900">
+                            Search Our Massive Library
+                        </h2>
+                        <p class="text-slate-500 text-sm md:text-base mt-2">
+                            Type any book title or creator/author to get immediate availability status and shelf numbers. Filter down by your favorite formats!
+                        </p>
+                    </div>
+                    
+                    <!-- Search Stat Badge -->
+                    <div class="bg-brandBlue-50 border border-brandBlue-100 px-5 py-3 rounded-2xl flex items-center gap-3 self-start md:self-auto">
+                        <div class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></div>
+                        <span class="text-slate-700 text-sm font-semibold">
+                            <strong class="text-brandBlue-900" x-text="filteredBooks.length"></strong> books found matching filters
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Filter Controls Grid -->
+                <div class="bg-slate-50 rounded-3xl p-6 mb-10 border border-slate-100 shadow-sm space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                        <!-- Text Search Input -->
+                        <div class="md:col-span-8 relative">
+                            <label for="searchInput" class="sr-only">Search books</label>
+                            <span class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                            </span>
+                            <input id="searchInput" 
+                                   type="text" 
+                                   x-model="searchQuery" 
+                                   placeholder="Search by title, author, keyword..." 
+                                   class="w-full bg-white text-slate-900 placeholder-slate-400 pl-11 pr-4 py-3.5 rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brandRed-700 focus:border-transparent font-medium transition" />
+                            
+                            <!-- Clear Search Trigger -->
+                            <button x-show="searchQuery" 
+                                    @click="searchQuery = ''" 
+                                    class="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-brandRed-700 transition"
+                                    style="display: none;">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                            </button>
+                        </div>
+
+                        <!-- Availability Quick-Toggle -->
+                        <div class="md:col-span-4">
+                            <label for="sortBySelect" class="sr-only">Sort books</label>
+                            <select id="sortBySelect" 
+                                    x-model="sortBy" 
+                                    class="w-full bg-white text-slate-800 px-4 py-3.5 rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brandRed-700 focus:border-transparent font-semibold transition cursor-pointer">
+                                <option value="title">Sort: Alphabetical (A-Z)</option>
+                                <option value="titleDesc">Sort: Alphabetical (Z-A)</option>
+                                <option value="author">Sort: Author Name</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Category Pills List -->
+                    <div class="flex flex-wrap gap-2.5 items-center">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400 mr-2 block">Quick Filter:</span>
+                        <button @click="selectedCategory = 'All'" 
+                                :class="selectedCategory === 'All' ? 'bg-brandRed-700 text-white shadow-md' : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-200'"
+                                class="px-4.5 py-2 rounded-xl text-xs sm:text-sm font-bold tracking-wide transition">
+                            All Formats
+                        </button>
+                        <template x-for="cat in categories" :key="cat">
+                            <button @click="selectedCategory = cat" 
+                                    :class="selectedCategory === cat ? 'bg-brandRed-700 text-white shadow-md' : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-200'"
+                                    class="px-4.5 py-2 rounded-xl text-xs sm:text-sm font-bold tracking-wide transition"
+                                    x-text="cat">
+                            </button>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- Empty State Feedback -->
+                <div x-show="filteredBooks.length === 0" 
+                     class="text-center py-20 px-4 bg-slate-50 rounded-3xl border border-dashed border-slate-200"
+                     style="display: none;">
+                    <div class="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-4 text-slate-400">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-800">No books found</h3>
+                    <p class="text-slate-500 max-w-md mx-auto mt-2">
+                        We couldn't find any items matching "<span class="font-semibold text-brandRed-700" x-text="searchQuery"></span>" in the <span class="font-semibold" x-text="selectedCategory"></span> category. Try checking your spelling or selecting another filter.
+                    </p>
+                    <button @click="resetFilters" class="mt-6 bg-brandBlue-900 hover:bg-brandBlue-950 text-white font-bold px-6 py-2.5 rounded-xl text-sm transition">
+                        Reset All Filters
+                    </button>
+                </div>
+
+                <!-- Books Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    <template x-for="book in filteredBooks" :key="book.id">
+                        <div class="bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col group justify-between">
+                            
+                            <!-- Visual Top Card -->
+                            <div class="p-5 flex-grow">
+                                <!-- Category & Status Ribbon -->
+                                <div class="flex items-center justify-between mb-4">
+                                    <span :class="getCategoryStyles(book.category)"
+                                          class="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md"
+                                          x-text="book.category"></span>
+                                    
+                                    <span :class="book.available ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'"
+                                          class="text-[11px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1.5">
+                                        <span :class="book.available ? 'bg-emerald-500' : 'bg-rose-500'" class="w-1.5 h-1.5 rounded-full inline-block"></span>
+                                        <span x-text="book.available ? 'Available' : 'Reserved'"></span>
+                                    </span>
+                                </div>
+
+                                <!-- Book Meta -->
+                                <h3 class="text-lg font-extrabold text-slate-800 tracking-tight leading-tight group-hover:text-brandRed-700 transition" x-text="book.title"></h3>
+                                <p class="text-slate-500 text-sm font-medium mt-1">by <span class="text-slate-700 font-semibold" x-text="book.author"></span></p>
+                                
+                                <!-- Stylized Synopsis -->
+                                <p class="text-slate-400 text-xs mt-3 line-clamp-2 italic" x-text="'&ldquo;' + book.synopsis + '&rdquo;'"></p>
+                            </div>
+
+                            <!-- Structural Bottom Card Details -->
+                            <div class="p-5 bg-slate-50 border-t border-slate-100/80 flex items-center justify-between text-xs font-bold text-slate-500">
+                                <div class="flex items-center gap-1.5">
+                                    <!-- Shelving Map Icon -->
+                                    <svg class="w-4 h-4 text-brandRed-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                                    <span>Shelf: <strong class="text-slate-800" x-text="book.shelf"></strong></span>
+                                </div>
+                                <button @click="reserveBook(book)" 
+                                        :disabled="!book.available"
+                                        :class="book.available ? 'bg-brandBlue-900 hover:bg-brandRed-700 text-white' : 'bg-slate-200 text-slate-400 cursor-not-allowed'"
+                                        class="px-4.5 py-2 rounded-xl transition text-center text-xs font-bold">
+                                    Reserve
+                                </button>
+                            </div>
+
+                        </div>
+                    </template>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- THE FEED: COZY CAFE MENU SECTION -->
+        <section id="cafe" class="py-16 md:py-24 bg-gradient-to-b from-slate-50 to-white relative overflow-hidden">
+            <!-- Warm Aesthetic Accents -->
+            <div class="absolute top-0 right-0 -mr-24 -mt-24 w-96 h-96 bg-brandRed-100 rounded-full blur-3xl opacity-50"></div>
+            <div class="absolute bottom-0 left-0 -ml-24 -mb-24 w-96 h-96 bg-blue-100 rounded-full blur-3xl opacity-50"></div>
+
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                <!-- Section Header -->
+                <div class="text-center max-w-2xl mx-auto mb-16">
+                    <span class="text-xs font-bold uppercase tracking-widest text-brandRed-700 bg-brandRed-50 px-4 py-2 rounded-full">
+                        Warm Artisan Bites
+                    </span>
+                    <h2 class="text-3xl md:text-5xl font-extrabold text-brandBlue-900 mt-4">
+                        The "Feed" Cafe Menu
+                    </h2>
+                    <p class="text-slate-600 mt-3 text-base">
+                        Settle into your reading corner with delicious hand-crafted warm coffees, refreshing organic specialty teas, and warm flaky baked snacks.
+                    </p>
+                </div>
+
+                <!-- Menu Categories Row -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    
+                    <!-- Category: Coffees -->
+                    <div class="bg-white rounded-3xl p-8 border border-slate-100 shadow-sm relative group hover:shadow-md transition">
+                        <div class="absolute top-6 right-6 w-11 h-11 bg-rose-50 text-brandRed-700 rounded-2xl flex items-center justify-center font-bold">
+                            ☕
+                        </div>
+                        <h3 class="text-2xl font-extrabold text-brandBlue-900 mb-6">Artisan Coffee</h3>
+                        <div class="space-y-6">
+                            <!-- Menu Item -->
+                            <div class="flex justify-between items-start border-b border-dashed border-slate-100 pb-4">
+                                <div>
+                                    <h4 class="font-extrabold text-slate-800">Lakeside Vanilla Latte</h4>
+                                    <p class="text-xs text-slate-500 mt-1">Double espresso with warm vanilla and organic milk.</p>
+                                </div>
+                                <span class="font-extrabold text-brandRed-700 text-sm whitespace-nowrap">₹180</span>
+                            </div>
+                            <!-- Menu Item -->
+                            <div class="flex justify-between items-start border-b border-dashed border-slate-100 pb-4">
+                                <div>
+                                    <h4 class="font-extrabold text-slate-800">Cortado Classic</h4>
+                                    <p class="text-xs text-slate-500 mt-1">Perfect equal parts espresso and velvety microfoam.</p>
+                                </div>
+                                <span class="font-extrabold text-brandRed-700 text-sm whitespace-nowrap">₹150</span>
+                            </div>
+                            <!-- Menu Item -->
+                            <div class="flex justify-between items-start pb-2">
+                                <div>
+                                    <h4 class="font-extrabold text-slate-800">Crimson Velvet Macchiato</h4>
+                                    <p class="text-xs text-slate-500 mt-1">Our signature dark-roast espresso with raspberry syrup.</p>
+                                </div>
+                                <span class="font-extrabold text-brandRed-700 text-sm whitespace-nowrap">₹210</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Category: Teas & Brews -->
+                    <div class="bg-white rounded-3xl p-8 border border-slate-100 shadow-sm relative group hover:shadow-md transition">
+                        <div class="absolute top-6 right-6 w-11 h-11 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center font-bold">
+                            🫖
+                        </div>
+                        <h3 class="text-2xl font-extrabold text-brandBlue-900 mb-6">Premium Teas</h3>
+                        <div class="space-y-6">
+                            <!-- Menu Item -->
+                            <div class="flex justify-between items-start border-b border-dashed border-slate-100 pb-4">
+                                <div>
+                                    <h4 class="font-extrabold text-slate-800">Masala Chai Infusion</h4>
+                                    <p class="text-xs text-slate-500 mt-1">Traditional Gujarat style milk tea infused with cardamom.</p>
+                                </div>
+                                <span class="font-extrabold text-brandRed-700 text-sm whitespace-nowrap">₹90</span>
+                            </div>
+                            <!-- Menu Item -->
+                            <div class="flex justify-between items-start border-b border-dashed border-slate-100 pb-4">
+                                <div>
+                                    <h4 class="font-extrabold text-slate-800">Chamomile Mind Soother</h4>
+                                    <p class="text-xs text-slate-500 mt-1">The perfect herbal selection to relax you with heavy novels.</p>
+                                </div>
+                                <span class="font-extrabold text-brandRed-700 text-sm whitespace-nowrap">₹140</span>
+                            </div>
+                            <!-- Menu Item -->
+                            <div class="flex justify-between items-start pb-2">
+                                <div>
+                                    <h4 class="font-extrabold text-slate-800">Iced Lemon Mint Matcha</h4>
+                                    <p class="text-xs text-slate-500 mt-1">Ceremonial grade green matcha shaken on crushed ice.</p>
+                                </div>
+                                <span class="font-extrabold text-brandRed-700 text-sm whitespace-nowrap">₹190</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Category: Baked Feeds -->
+                    <div class="bg-white rounded-3xl p-8 border border-slate-100 shadow-sm relative group hover:shadow-md transition">
+                        <div class="absolute top-6 right-6 w-11 h-11 bg-rose-50 text-brandRed-700 rounded-2xl flex items-center justify-center font-bold">
+                            🥐
+                        </div>
+                        <h3 class="text-2xl font-extrabold text-brandBlue-900 mb-6">Warm Pastries</h3>
+                        <div class="space-y-6">
+                            <!-- Menu Item -->
+                            <div class="flex justify-between items-start border-b border-dashed border-slate-100 pb-4">
+                                <div>
+                                    <h4 class="font-extrabold text-slate-800">Butter Croissant</h4>
+                                    <p class="text-xs text-slate-500 mt-1">Light, exceptionally flaky French butter puff pastry.</p>
+                                </div>
+                                <span class="font-extrabold text-brandRed-700 text-sm whitespace-nowrap">₹120</span>
+                            </div>
+                            <!-- Menu Item -->
+                            <div class="flex justify-between items-start border-b border-dashed border-slate-100 pb-4">
+                                <div>
+                                    <h4 class="font-extrabold text-slate-800">Belgian Chocolate Muffin</h4>
+                                    <p class="text-xs text-slate-500 mt-1">Rich fudge core muffin with dark chocolate chips.</p>
+                                </div>
+                                <span class="font-extrabold text-brandRed-700 text-sm whitespace-nowrap">₹160</span>
+                            </div>
+                            <!-- Menu Item -->
+                            <div class="flex justify-between items-start pb-2">
+                                <div>
+                                    <h4 class="font-extrabold text-slate-800">Spiced Paneer Puff</h4>
+                                    <p class="text-xs text-slate-500 mt-1">Local hot favorite puff with tangy spice filling.</p>
+                                </div>
+                                <span class="font-extrabold text-brandRed-700 text-sm whitespace-nowrap">₹110</span>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- GEOLOCATION & MAP DETAILS SECTION -->
+        <section id="location" class="py-16 md:py-24 bg-brandBlue-950 text-white relative">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                
+                <!-- Section Grid Content -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+                    
+                    <!-- Left Column: Location Info -->
+                    <div class="lg:col-span-5 space-y-6">
+                        <span class="inline-flex items-center gap-2 bg-brandRed-700 text-white font-bold text-xs uppercase px-3.5 py-1.5 rounded-full tracking-wider">
+                            📍 Strategic Landmark
+                        </span>
+                        <h2 class="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white leading-none">
+                            Opposite beautiful<br>
+                            <span class="text-brandRed-500 font-serif italic font-normal">Lakhota Lake</span>
+                        </h2>
+                        <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+                            We are located along the vibrant, beautiful lake road in Jamnagar, directly facing the historic Lakhota Palace. Take a relaxing lakeside walk and drop in to cool off with air conditioning, peaceful books, and a delicious espresso.
+                        </p>
+
+                        <!-- Visual details grid -->
+                        <div class="space-y-4 pt-6 border-t border-slate-800">
+                            <!-- Address detail -->
+                            <div class="flex gap-4 items-start">
+                                <div class="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center text-brandRed-500 flex-shrink-0">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                                </div>
+                                <div>
+                                    <h4 class="font-extrabold text-white text-sm">Full Address</h4>
+                                    <p class="text-slate-400 text-xs sm:text-sm mt-0.5">Plot 42, Lakeside Drive Road, Opposite Lakhota Lake, Jamnagar, Gujarat - 361001</p>
+                                </div>
+                            </div>
+
+                            <!-- Opening hours detail -->
+                            <div class="flex gap-4 items-start">
+                                <div class="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center text-blue-400 flex-shrink-0">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                </div>
+                                <div>
+                                    <h4 class="font-extrabold text-white text-sm">Library Hours</h4>
+                                    <p class="text-slate-400 text-xs sm:text-sm mt-0.5">Everyday: 08:00 AM – 10:00 PM (Public holidays may vary)</p>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Right Column: Interactive Maps Iframe Container -->
+                    <div class="lg:col-span-7">
+                        <div class="w-full bg-slate-900 p-3 rounded-3xl shadow-2xl border border-slate-800">
+                            <!-- Responsive Map Frame -->
+                            <div class="relative w-full aspect-[16/10] rounded-2xl overflow-hidden bg-slate-800">
+                                <!-- Secure embedded Google Maps targeting Jamnagar Lakhota Lake -->
+                                <iframe 
+                                    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3687.2173428054044!2d70.06240237583693!3d22.45842067957434!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3957c14fa9cf0dd5%3A0x7d6a5c1046f8eeec!2sLakhota%20Lake!5e0!3m2!1sen!2sin!4v1700000000000!5m2!1sen!2sin" 
+                                    class="absolute inset-0 w-full h-full border-0" 
+                                    allowfullscreen="" 
+                                    loading="lazy" 
+                                    referrerpolicy="no-referrer-when-downgrade"
+                                    title="Read & Feed Jamnagar Google Map location opposite Lakhota Lake">
+                                </iframe>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <!-- SUCCESS BOOK RESERVATION NOTIFICATION MODAL -->
+    <div x-show="showSuccessModal" 
+         class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
+         style="display: none;"
+         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0 scale-95"
+         x-transition:enter-end="opacity-100 scale-100"
+         x-transition:leave="transition ease-in duration-200"
+         x-transition:leave-start="opacity-100 scale-100"
+         x-transition:leave-end="opacity-0 scale-95">
+        
+        <div class="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl border border-slate-100 text-center relative">
+            <div class="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-5 text-2xl font-bold">
+                ✓
+            </div>
+            <h3 class="text-2xl font-extrabold text-brandBlue-900 leading-tight">Reservation Successful!</h3>
+            <p class="text-slate-600 mt-3 text-sm">
+                We have temporarily reserved <strong class="text-brandRed-700" x-text="reservedBookTitle"></strong> for you at Shelf <strong class="text-slate-800" x-text="reservedBookShelf"></strong>. Please collect it from our main library counter within <strong>3 hours</strong>.
+            </p>
+            <div class="mt-6 flex flex-col gap-3">
+                <button @click="showSuccessModal = false" class="bg-brandBlue-900 hover:bg-brandBlue-950 text-white font-bold py-3.5 rounded-2xl w-full transition shadow-md">
+                    Got it, Thanks!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN COOPERATIVE FOOTER -->
+    <footer class="bg-slate-900 text-slate-400 py-12 border-t border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-12 gap-8 mb-8">
+            <!-- Brand Column -->
+            <div class="md:col-span-5 space-y-4">
+                <a href="#" class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-xl bg-brandRed-700 flex items-center justify-center text-white shadow-md border border-brandRed-500 p-1.5">
+                        <!-- Book in background, cafe mug on top -->
+                        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+                            <path d="M6 46C18 41 32 46 32 46C32 46 46 41 58 46V14C46 9 32 14 32 14C32 14 18 9 6 14V46Z" fill="#be123c" stroke="#ffe4e6" stroke-width="3" stroke-linejoin="round"/>
+                            <path d="M32 14V46" stroke="#ffe4e6" stroke-width="2"/>
+                            <rect x="23" y="24" width="18" height="15" rx="4" fill="#ffffff" stroke="#1d4ed8" stroke-width="2"/>
+                            <path d="M41 27H44C46 27 47 28 47 30V33C47 35 46 36 44 36H41" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round"/>
+                            <path d="M27 19C27 17 29 17 29 15" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/>
+                            <path d="M32 18C32 16 34 16 34 14" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/>
+                            <path d="M37 19C37 17 39 17 39 15" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="text-lg font-black tracking-tight text-white block">Read &amp; <span class="text-brandRed-500">Feed</span></span>
+                        <span class="text-[10px] text-slate-400 font-semibold tracking-widest uppercase block -mt-1">Library &amp; Cafe</span>
+                    </div>
+                </a>
+                <p class="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-sm">
+                    A welcoming, cozy home for all readers opposite scenic Lakhota Lake. Providing world-class storybooks, novels, newspapers, flash cards, and comic books alongside premium artisan bakery selections.
+                </p>
+            </div>
+
+            <!-- Library Categories Column -->
+            <div class="md:col-span-3 space-y-3">
+                <h4 class="text-white font-extrabold text-sm uppercase tracking-wider">Book Categories</h4>
+                <ul class="text-xs sm:text-sm space-y-2">
+                    <li><a href="#catalog" @click="selectAndScrollCategory('Story Book')" class="hover:text-brandRed-500 transition">Story Books</a></li>
+                    <li><a href="#catalog" @click="selectAndScrollCategory('Comic Book')" class="hover:text-brandRed-500 transition">Comic Books</a></li>
+                    <li><a href="#catalog" @click="selectAndScrollCategory('Novel')" class="hover:text-brandRed-500 transition">Novels &amp; Classics</a></li>
+                    <li><a href="#catalog" @click="selectAndScrollCategory('Horror Story book')" class="hover:text-brandRed-500 transition">Horror Story Books</a></li>
+                    <li><a href="#catalog" @click="selectAndScrollCategory('Flash Card Book')" class="hover:text-brandRed-500 transition">Flash Card Books</a></li>
+                    <li><a href="#catalog" @click="selectAndScrollCategory('Daily News Paper')" class="hover:text-brandRed-500 transition">Daily Newspapers</a></li>
+                </ul>
+            </div>
+
+            <!-- Contact/Social Column -->
+            <div class="md:col-span-4 space-y-3">
+                <h4 class="text-white font-extrabold text-sm uppercase tracking-wider">Contact &amp; Support</h4>
+                <ul class="text-xs sm:text-sm space-y-2">
+                    <li class="flex items-center gap-2">
+                        <span>📞</span>
+                        <a href="tel:+912881234567" class="hover:text-brandRed-500 transition">+91 288 1234567</a>
+                    </li>
+                    <li class="flex items-center gap-2">
+                        <span>✉️</span>
+                        <a href="mailto:hello@readandfeedjamnagar.com" class="hover:text-brandRed-500 transition">hello@readandfeed.com</a>
+                    </li>
+                    <li class="flex items-center gap-2">
+                        <span>🏢</span>
+                        <span>Opposite Lakhota Lake, Jamnagar, India</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 border-t border-slate-800 text-center text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p>&copy; 2026 Read &amp; Feed Jamnagar. All rights reserved.</p>
+            <div class="flex gap-4">
+                <a href="#" class="hover:text-white transition">Privacy Policy</a>
+                <a href="#" class="hover:text-white transition">Terms of Access</a>
+                <a href="#" class="hover:text-white transition">Member Registration</a>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>
